@@ -1,0 +1,5 @@
+CLAUDE.md
+__pycache__/
+.superpowers/
+.DS_Store
+docs/superpowers/

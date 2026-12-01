@@ -39,7 +39,7 @@ class EmulatorBeta(ProspectorParams):
         super(EmulatorBeta, self).__init__(model_params, param_order=param_order)
 
         # Load all emulator data.
-        self.dat = np.load(fp, allow_pickle=True).all()
+        self.dat = np.load(fp, allow_pickle=True).item()
 
         # Determine the indices of the filters in obs['filters']
         self.sorter = np.array([self.dat["filter_redir"][f.name] for f in obs["filters"]], dtype=int)
@@ -196,7 +196,7 @@ class EmulatorDefault(ProspectorParams):
         super(EmulatorDefault, self).__init__(model_params, param_order=param_order)
 
         # Load all emulator data.
-        self.dat = np.load(fp, allow_pickle=True).all()
+        self.dat = np.load(fp, allow_pickle=True).item()
 
         # Determine the indices of the filters in obs['filters']
         self.sorter = np.array([self.dat["filter_redir"][f.name] for f in obs["filters"]], dtype=int)

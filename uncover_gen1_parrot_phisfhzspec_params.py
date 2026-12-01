@@ -157,7 +157,7 @@ def build_model(obs=None, emulfp=multiemul_file, **extras):
     model_params, fit_order = pfile.params_parrot_phisfh(obs=obs)
 
     # zspec_*_clip = np.clip(zspec_unc, a_min=0.05, a_max=None)
-    model_params['nzsfh'] = {'N': 9, 'isfree': True, 'init': np.array([0.5,8,0.0,0,0,0,0,0,0]),
+    model_params['nzsfh'] = {'N': 9, 'isfree': True, 'init': np.array([obs['zspec'],8,0.0,0,0,0,0,0,0]),
                              'prior': PZ.PhiSFH(zred_mini=obs['zspec_16_clip'], zred_maxi=obs['zspec_84_clip'],
                                                 mass_mini=6.0, mass_maxi=12.5,
                                                 z_mini=-1.98, z_maxi=0.19,
@@ -187,7 +187,7 @@ def lnprobfn(theta, model=None, obs=None, sps=None, noise=(None, None),
         lnnull = np.zeros(_obs["ndof"]) - 1e18  # np.infty
         #lnnull = -np.infty
     else:
-        lnnull = -np.infty
+        lnnull = -np.inf
 
     # --- Calculate prior probability and exit if not within prior ---
     lnp_prior = model.prior_product(theta, nested=nested)
@@ -295,6 +295,9 @@ for ifit in np.arange(args.idx0, args.idx1, 1):
         obs['zspec_84'] = cat_zspec[ifit]['z_spec84']
         obs['zspec_16_clip'] = np.min( [obs['zspec_16'], obs['zspec']-0.05] )
         obs['zspec_84_clip'] = np.max( [obs['zspec_84'], obs['zspec']+0.05] )
+        if any(ma.is_masked(z) or not np.isfinite(z) for z in (obs['zspec'], obs['zspec_16'], obs['zspec_84'])):
+            print('no z_spec, z_spec16 or z_spec84 for {}: skipped'.format(objid))
+            obs['zspec'] = np.nan
     
     if _can_fit and np.isfinite(obs['zspec']):
         

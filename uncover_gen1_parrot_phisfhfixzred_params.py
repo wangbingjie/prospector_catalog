@@ -173,7 +173,7 @@ def lnprobfn(theta, model=None, obs=None, sps=None, noise=(None, None),
         lnnull = np.zeros(_obs["ndof"]) - 1e18  # np.infty
         #lnnull = -np.infty
     else:
-        lnnull = -np.infty
+        lnnull = -np.inf
 
     # --- Calculate prior probability and exit if not within prior ---
     lnp_prior = model.prior_product(theta, nested=nested)
@@ -274,6 +274,9 @@ for ifit in np.arange(args.idx0, args.idx1, 1):
         obs['x_lensmap'], obs['y_lensmap'] = lens_mu.xy_in_kappa_and_gamma(ra, dec)
         
         obs['zspec'] = cat[ifit]['z_spec']
+        if ma.is_masked(obs['zspec']) or not np.isfinite(obs['zspec']):
+            print('no z_spec for {}: skipped'.format(objid))
+            continue
 
         model = build_model(obs=obs, **run_params)
         sps = load_sps(**run_params)
