@@ -30,87 +30,35 @@ from prospect.models import priors_beta as pb
 
 import utils as ut_phot
 
-# - Parser with default arguments -
-parser = prospect.prospect_args.get_parser("dynesty")
-parser.add_argument('--objid', type=int, default=40579, help="ID of the object to fit")
-parser.add_argument('--cat_phot', type=str, default='mask/primer_uds_prism.fits', help='photometry catalog')
-parser.add_argument('--zspec', type=float, default=3.11)
-parser.add_argument('--spec_fits', type=str, default="data/rubies-uds1-v2_prism-clear_4233_40579.spec.fits")
-parser.add_argument('--outdir', type=str, default='test/', help="Output folder name.")
+def parse_args(argv=None):
+    """parse command-line arguments; argv=None reads sys.argv"""
+    # - Parser with default arguments -
+    parser = prospect.prospect_args.get_parser("dynesty")
+    parser.add_argument('--objid', type=int, default=40579, help="ID of the object to fit")
+    parser.add_argument('--cat_phot', type=str, default='mask/primer_uds_prism.fits', help='photometry catalog')
+    parser.add_argument('--zspec', type=float, default=3.11)
+    parser.add_argument('--spec_fits', type=str, default="data/rubies-uds1-v2_prism-clear_4233_40579.spec.fits")
+    parser.add_argument('--outdir', type=str, default='test/', help="Output folder name.")
 
-parser.add_argument('--pmodel', type=str, default='palpha', help="prospector model: palpha, pbeta")
+    parser.add_argument('--pmodel', type=str, default='palpha', choices=['palpha', 'pbeta'],
+                        help="prospector model: palpha, pbeta")
 
-parser.add_argument('--dyn', type=int, default=0, 
-                    help="If 0, std run; if 1, quick dynesty run; if 2, debug, max=1100")
-parser.add_argument('--run', type=str, default='phisfh', help="appended to the output filename")
+    parser.add_argument('--dyn', type=int, default=0, 
+                        help="If 0, std run; if 1, quick dynesty run; if 2, debug, max=1100")
+    parser.add_argument('--run', type=str, default='phisfh', help="appended to the output filename")
 
-parser.add_argument('--neb_marg', type=int, default=1, help="If 1, turn on nebular_marginalization")
-parser.add_argument('--rm_cont', type=int, default=1, help="If 1, turn on polynomial correction to rm continuum")
-parser.add_argument('--npoly', type=int, default=7, help="polynomial order")
+    parser.add_argument('--neb_marg', type=int, default=1, help="If 1, turn on nebular_marginalization")
+    parser.add_argument('--rm_cont', type=int, default=1, help="If 1, turn on polynomial correction to rm continuum")
+    parser.add_argument('--npoly', type=int, default=7, help="polynomial order")
 
-args = parser.parse_args()
-run_params = vars(args)
-
-run_params.update({
-'verbose': True,
-'dyn': args.dyn,
-'outdir': args.outdir,
-'nofork': True,
-# model
-'neb_marg': bool(args.neb_marg),
-'rm_cont': bool(args.rm_cont),
-'model_noise': True,
-# dynesty params
-'dynesty': True,
-'nested_maxcall': None,
-'nested_maxcall_init': None,
-'nested_maxiter': None,
-'nested_maxbatch': None, # maximum number of dynamic patches
-'nested_bound': 'multi', # bounding method
-'nested_sample': 'rwalk', # sampling method
-# 'nested_walks': 32,  # original-64 sampling gets very inefficient w/ high S/N spectra
-'nested_nlive_batch': 400, # size of live point "batches"
-'nested_nlive_init': 1600, # number of initial live points
-'nested_weight_kwargs': {'pfrac': 1.0}, # weight posterior over evidence by 100%
-'nested_dlogz_init': 0.01,
-'nested_target_n_effective': 10000,
-# 'nested_posterior_thresh': 0.02,
-# Model info - not much of this is actually needed
-'zcontinuous': 2,
-'compute_vega_mags': False,
-'initial_disp':0.1,
-'interp_type': 'logarithmic',
-'nbins_sfh': 7,
-'sigma': 0.3,
-'df': 2,
-'agelims': [0.0,7.4772,8.0,8.5,9.0,9.5,9.8,10.0]
-})
-run_params['nested_first_update'] = {'min_ncall': 20000, 'min_eff': 7.5}
-
-if run_params['dyn'] == 1:
-    # quick dynesty fits
-    run_params.update({
-    'nested_nlive_init': 600,
-    'nested_dlogz_init': 0.1,
-    'nested_target_n_effective': 10000,
-    'nested_maxcall': 500000,
-    'nested_maxcall_init': 500000,
-    })
-if run_params['dyn'] == 2:
-    # debug
-    run_params.update({
-    'nested_maxcall': 2000,
-    'nested_maxcall_init': 2000,
-    })
-    
-run_params["param_file"] = __file__
-
-assert os.path.exists(run_params['outdir']) == True, "no output folder, {} !".format(run_params['outdir'])
-print('run_params:', run_params)
+    return parser.parse_args(argv)
 
 
-model_agn = False
-    
+def output_name(objid, pmodel, run):
+    """output h5 file name for one fit"""
+    return "id_{}_mcmc_{}_{}.h5".format(objid, pmodel, run)
+
+
 # ----------------------
 try:
     SPS_HOME = os.getenv('SPS_HOME')
@@ -124,12 +72,18 @@ except(OSError, KeyError, ValueError) as e:
 nelines = info['name'].shape[0]
 
 
-def build_obs(objid, zspec,
+def build_obs(objid, zspec, cat_phot, spec_fits,
               err_floor=0.05, calib_sn_cut=5, **extras):
     """Build a dictionary of observational data
 
     :param objid:
         The ID of the galaxy to be fit.
+
+    :param cat_phot:
+        path to the photometry catalog (fits).
+
+    :param spec_fits:
+        path to the spectrum (fits).
 
     :returns obs:
         A dictionary of observational data to use in the fit.
@@ -137,10 +91,11 @@ def build_obs(objid, zspec,
 
     obs = {}
     obs['id'] = objid
-    obs['spec_file'] = args.spec_fits
+    obs['spec_file'] = spec_fits
     obs['zspec'] = zspec
     zred = obs['zspec']
 
+    cat_phot = Table.read(cat_phot)
     idx_phot = np.where(cat_phot['id']==obs['id'])[0][0]
     filter_dict = ut_phot.filter_dictionary()
     filter_code = list(filter_dict.keys())
@@ -151,11 +106,17 @@ def build_obs(objid, zspec,
     # ------- photometry -------
     ph = cat_phot[idx_phot]
 
-    obs['filters'] = sedpy.observate.load_filters(filter_name)
-    obs['phot_wave'] = np.array([f.wave_effective for f in obs['filters']])
-
+    # get_cat_fnu writes alma into the last slot; read with alma kept, then drop it
     flux = ut_phot.get_fnu_maggies(idx_phot, cat_phot, filter_code)
     unc = ut_phot.get_enu_maggies(idx_phot, cat_phot, filter_code)
+    if '1d3mm' in filter_name and '1d3mm' not in sedpy.observate.list_available_filters():
+        print('sedpy lacks 1d3mm: dropping alma from the photometry')
+        keep = np.array([name != '1d3mm' for name in filter_name])
+        flux, unc = flux[keep], unc[keep]
+        filter_name = [name for name in filter_name if name != '1d3mm']
+
+    obs['filters'] = sedpy.observate.load_filters(filter_name)
+    obs['phot_wave'] = np.array([f.wave_effective for f in obs['filters']])
     
     obs["maggies"] = flux
     obs["maggies_unc"] = unc
@@ -223,9 +184,8 @@ def build_obs(objid, zspec,
     return obs
 
 
-def build_model(obs=None, waverange=None, neb_marg=True, 
+def build_model(obs=None, pmodel='palpha', waverange=None, neb_marg=True,
                 rm_cont=True, npoly=7,
-                model_agn=True,
                 **extras):
 
     """Build a prospect.models.SedModel object
@@ -244,12 +204,12 @@ def build_model(obs=None, waverange=None, neb_marg=True,
 
     model_params = None
     fit_order = None
-    if run_params['pmodel'] == 'palpha':
+    if pmodel == 'palpha':
         model_params, fit_order = pfile.params_fsps_alpha(obs=obs, free_gas_logu=True)
         model_params['zred'] = {'N': 1, 'isfree': True, 'init': obs['zspec'],
                                 'prior': priors.Uniform(mini=obs['zspec']-0.1, maxi=obs['zspec']+0.1)}
 
-    elif run_params['pmodel'] == 'pbeta':
+    elif pmodel == 'pbeta':
         model_params, fit_order = pfile.params_fsps_phisfh(obs=obs, free_gas_logu=True)
         # or, can also use `pb.PhiSFH` to allow a little bit of freedom around z_spec
         model_params['nzsfh'] = {'N': 9, 'isfree': True, 'init': np.array([0.5,8,0.0,0,0,0,0,0,0]),
@@ -311,7 +271,7 @@ def build_model(obs=None, waverange=None, neb_marg=True,
         print('neb marginalization')
         # if marginalizing, nebemlineinspec needs to be False
         model_params.update(TemplateLibrary['nebular_marginalization'])
-        model_params['use_eline_prior'] = {'N': 1, 'is_free': False, 'init': False}
+        model_params['use_eline_prior'] = {'N': 1, 'isfree': False, 'init': False}
         
         # change these according to the spectrum
         model_params['elines_to_fit']['init'] = ['Ba-beta 4861', 'Ba-alpha 6563', 'Ba-gamma 4341', 'Pa-5 9546', 
@@ -374,12 +334,9 @@ def build_model(obs=None, waverange=None, neb_marg=True,
 # SPS Object
 # --------------
 
-def build_sps(zred, zcontinuous=2, smooth_instrument=False, obs=None, model_agn=True, dell=0, **extras):
-    
-    if model_agn:
-        sps = AGNSSPBasis(zcontinuous=zcontinuous, compute_vega_mags=False)
-    else:
-        sps = FastStepBasis(zcontinuous=zcontinuous, compute_vega_mags=False)
+def build_sps(zred, zcontinuous=2, smooth_instrument=False, obs=None, dell=0, **extras):
+
+    sps = FastStepBasis(zcontinuous=zcontinuous, compute_vega_mags=False)
 
     if (obs is not None) and (smooth_instrument):
         #from exspect.utils import get_lsf
@@ -466,52 +423,113 @@ def build_noise(model_noise, **extras):
 
 # ------------------------------------
 
-# build observations
-obs = build_obs(**run_params)
-# print(obs)
+if __name__ == "__main__":
+    args = parse_args()
+    run_params = vars(args)
 
-# build sps
-sps = build_sps(zred=obs['zspec'], smooth_instrument=True, obs=obs, model_agn=model_agn, **run_params)
-obs['rest_wavelength'] = sps.wavelengths
-# print(obs)
+    run_params.update({
+    'verbose': True,
+    'dyn': args.dyn,
+    'outdir': args.outdir,
+    'nofork': True,
+    # model
+    'neb_marg': bool(args.neb_marg),
+    'rm_cont': bool(args.rm_cont),
+    'model_noise': True,
+    # dynesty params
+    'dynesty': True,
+    'nested_maxcall': None,
+    'nested_maxcall_init': None,
+    'nested_maxiter': None,
+    'nested_maxbatch': None, # maximum number of dynamic patches
+    'nested_bound': 'multi', # bounding method
+    'nested_sample': 'rwalk', # sampling method
+    # 'nested_walks': 32,  # original-64 sampling gets very inefficient w/ high S/N spectra
+    'nested_nlive_batch': 400, # size of live point "batches"
+    'nested_nlive_init': 1600, # number of initial live points
+    'nested_weight_kwargs': {'pfrac': 1.0}, # weight posterior over evidence by 100%
+    'nested_dlogz_init': 0.01,
+    'nested_target_n_effective': 10000,
+    # 'nested_posterior_thresh': 0.02,
+    # Model info - not much of this is actually needed
+    'zcontinuous': 2,
+    'compute_vega_mags': False,
+    'initial_disp':0.1,
+    'interp_type': 'logarithmic',
+    'nbins_sfh': 7,
+    'sigma': 0.3,
+    'df': 2,
+    'agelims': [0.0,7.4772,8.0,8.5,9.0,9.5,9.8,10.0]
+    })
+    run_params['nested_first_update'] = {'min_ncall': 20000, 'min_eff': 7.5}
 
-# calculate rest-frame wavelength range
-run_params['waverange'] = (np.max(obs['wavelength'][obs['mask']]) -
-    np.min(obs['wavelength'][obs['mask']]))/(1+obs['zspec'])
+    if run_params['dyn'] == 1:
+        # quick dynesty fits
+        run_params.update({
+        'nested_nlive_init': 600,
+        'nested_dlogz_init': 0.1,
+        'nested_target_n_effective': 10000,
+        'nested_maxcall': 500000,
+        'nested_maxcall_init': 500000,
+        })
+    if run_params['dyn'] == 2:
+        # debug
+        run_params.update({
+        'nested_maxcall': 2000,
+        'nested_maxcall_init': 2000,
+        })
+    
+    run_params["param_file"] = __file__
 
-# build model
-model = build_model(obs=obs, model_agn=model_agn, **run_params)
+    assert os.path.exists(run_params['outdir']) == True, "no output folder, {} !".format(run_params['outdir'])
+    print('run_params:', run_params)
 
-### save instrumental resolution and emission line rest-frame wavelengths in run_params
-model.params['sigma_v'] = obs['sigma_v']
-model.params['spec_obs_wave'] = obs['wavelength']
-model.params['eline_rest_wave'] = info['wave']
-print(model)
+    # build observations
+    obs = build_obs(**run_params)
+    # print(obs)
 
-# build noise
-noise = build_noise(**run_params)
+    # build sps
+    sps = build_sps(zred=obs['zspec'], smooth_instrument=True, obs=obs, **run_params)
+    obs['rest_wavelength'] = sps.wavelengths
+    # print(obs)
 
-print("\nFitting {}".format(obs['id']))
-print("------------------\n")
+    # calculate rest-frame wavelength range
+    run_params['waverange'] = (np.max(obs['wavelength'][obs['mask']]) -
+        np.min(obs['wavelength'][obs['mask']]))/(1+obs['zspec'])
 
-output = prospect.fitting.fit_model(obs, model, sps, noise, #lnprobfn=lnprobfn, 
-                                    **run_params)
+    # build model
+    model = build_model(obs=obs, **run_params)
 
-######
-fname = "id_{}_mcmc_{}.h5".format(obs['id'], run_params['run'])
-hfile = os.path.join(run_params['outdir'], fname)
+    ### save instrumental resolution and emission line rest-frame wavelengths in run_params
+    model.params['sigma_v'] = obs['sigma_v']
+    model.params['spec_obs_wave'] = obs['wavelength']
+    model.params['eline_rest_wave'] = info['wave']
+    print(model)
 
-prospect.io.write_results.write_hdf5(hfile, run_params, model, obs,
-                  output["sampling"][0], output["optimization"][0],
-                  tsample=output["sampling"][1],
-                  toptimize=output["optimization"][1],
-                  sps=sps)
+    # build noise
+    noise = build_noise(**run_params)
 
-try:
-    hfile.close()
-except(AttributeError):
-    pass
+    print("\nFitting {}".format(obs['id']))
+    print("------------------\n")
 
-print('Finished. Saved to {}'.format(hfile))
+    output = prospect.fitting.fit_model(obs, model, sps, noise, #lnprobfn=lnprobfn, 
+                                        **run_params)
 
-print((output["sampling"][0])['samples'][-1])
+    ######
+    fname = output_name(obs['id'], run_params['pmodel'], run_params['run'])
+    hfile = os.path.join(run_params['outdir'], fname)
+
+    prospect.io.write_results.write_hdf5(hfile, run_params, model, obs,
+                      output["sampling"][0], output["optimization"][0],
+                      tsample=output["sampling"][1],
+                      toptimize=output["optimization"][1],
+                      sps=sps)
+
+    try:
+        hfile.close()
+    except(AttributeError):
+        pass
+
+    print('Finished. Saved to {}'.format(hfile))
+
+    print((output["sampling"][0])['samples'][-1])

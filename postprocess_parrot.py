@@ -16,9 +16,18 @@ from sedpy import observate
 import utils as ut_cwd
 import utils_unit as ut_u
 import mu_from_maps as lens_mu
+import sfh_bins
 
 percents = [0.1,2.3,15.9,50,84.1,97.7,99.9]
 nsamp = 1000
+
+def mu_at(zred, px, py, scale_mu):
+    '''magnification at pixel (px, py); 1 outside the lens-model fov (px or py < 0),
+    where the fit was unlensed. scale_mu would index kappa_map[-1, -1] there.
+    '''
+    if px < 0 or py < 0:
+        return 1.0
+    return scale_mu(zred=zred, px=px, py=py, verbose=False)
 
 def theta_dict_from_run(fit, rtn_dict=True):
     '''
@@ -70,25 +79,17 @@ def getPercentiles(chain, quantity='zred', theta_index=None, percents=percents):
     return p.T
 
 def z_to_agebins(zred=None, agebins=None, nbins_sfh=7, amin=7.1295, **extras):
-    tuniv = cosmo.age(zred).value*1e9
-    tbinmax = (tuniv*0.9)
-    if (zred <= 3.):
-        agelims = [0.0,7.47712] + np.linspace(8.0,np.log10(tbinmax),nbins_sfh-2).tolist() + [np.log10(tuniv)]
-    else:
-        agelims = np.linspace(amin,np.log10(tbinmax),nbins_sfh).tolist() + [np.log10(tuniv)]
-        agelims[0] = 0
-
-    agebins = np.array([agelims[:-1], agelims[1:]])
-    return agebins.T
+    return sfh_bins.zred_to_agebins(zred, nbins_sfh=nbins_sfh, amin=amin)
 
 def stepInterp(ab, val, ts):
     '''ab: agebins vector
     val: the original value (sfr, etc) that we want to interpolate
     ts: new values we want to interpolate to '''
     newval = np.zeros_like(ts) + np.nan
-    for i in range(0,len(ab)):
-        newval[(ts >= ab[i,0]) & (ts < ab[i,1])] = val[i]
-    newval[-1] = 0
+    for ii in range(0,len(ab)):
+        newval[(ts >= ab[ii,0]) & (ts < ab[ii,1])] = val[ii]
+    # the oldest bin includes its upper edge
+    newval[(ts >= ab[-1,0]) & (ts <= ab[-1,1])] = val[-1]
     return newval
 
 def get_mwa(agebins, sfr):
@@ -116,6 +117,7 @@ def getSFH(chain, nagebins=7, sfrtimes=[10,30,100], tbins=100, theta_index=None,
     allsfhs = np.zeros((nsamples, nagebins))
     allagebins = np.zeros((nsamples, nagebins, 2))
     allMWA = np.zeros((nsamples))
+    allsfrs = np.zeros((nsamples, len(sfrtimes)))
 
     _idx_logsfr_ratios = []
     for t in list(theta_index.keys()):
@@ -140,30 +142,20 @@ def getSFH(chain, nagebins=7, sfrtimes=[10,30,100], tbins=100, theta_index=None,
         # go ahead and get the mass-weighted age too
         allMWA[iteration] = get_mwa(allagebins[iteration,:,:], allsfhs[iteration,:])
 
+        # exact mean sfr: mass formed in [0, t] / t
+        for jj, t_myr in enumerate(sfrtimes):
+            allsfrs[iteration, jj] = sfh_bins.sfr_avg(masses, allagebins[iteration,:,:], t_myr*1e6)
+
     # interpolate everything onto the same time grid
     # define the grid as going from lookback time = 0 to the oldest time in all the samples
     # with 1000 log-spaced samples in between (might want to update this later!)
     allagebins_ago = 10**allagebins/1e9
     age_interp = np.logspace(1, np.log10(np.max(allagebins_ago*1e9)), tbins)/1e9 # lookback time in Gyr
-    age_interp_linear = np.linspace(0, 100, 51) / 1e3 # for <sfr> only; Myr -> Gyr
     allmasses_interp = np.zeros((nsamples, len(age_interp)))
     allsfhs_interp = np.zeros((nsamples, len(age_interp)))
-    allsfhs_interp_linear = np.zeros((nsamples, len(age_interp_linear)))
-    allsfrs = np.zeros((nsamples, len(sfrtimes)))
     for iteration in range(nsamples):
         allmasses_interp[iteration, :] = stepInterp(allagebins_ago[iteration,:], allmasses[iteration,:], age_interp)
         allsfhs_interp[iteration, :] = stepInterp(allagebins_ago[iteration,:], allsfhs[iteration,:], age_interp)
-
-        allsfhs_interp_linear[iteration, :] = stepInterp(allagebins_ago[iteration,:], allsfhs[iteration,:], age_interp_linear)
-        # because we use linear scale for getting the average sfrs, we start from 0 yr,
-        # and fill in this bin using the most recent sfr in the log-spaced bin
-        nan_idx = np.isnan(allsfhs_interp_linear[iteration, :])
-        foo = allsfhs_interp_linear[iteration, ~nan_idx]
-        allsfhs_interp_linear[iteration, nan_idx] = foo[0]
-
-        # also get SFR averaged over all the timescales we want
-        for i, time in enumerate(sfrtimes):
-            allsfrs[iteration, i] = np.mean(allsfhs_interp_linear[iteration, (age_interp_linear<=time*1e-3)])
 
     if rtn_chains:
         return (np.log10(np.max(allagebins_ago*1e9)), allmasses_interp, allsfhs_interp, allMWA, allsfrs)
@@ -334,8 +326,8 @@ def run_all(h5_fname=None,
         modspec, modmags, sm = mod_fsps.predict(res['chain'][int(_subidx)], sps=sps, obs=obs)
 
         # magnification
-        _mu = lens_mu.scale_mu(zred=res['chain'][int(_subidx)][res['theta_index']['zred']],
-                               px=obs['x_lensmap'], py=obs['y_lensmap'], verbose=False)
+        _mu = mu_at(res['chain'][int(_subidx)][res['theta_index']['zred']],
+                    obs['x_lensmap'], obs['y_lensmap'], lens_mu.scale_mu)
         mu_all.append(_mu)
         modmags_all.append(modmags*_mu)
         modspecs_all.append(modspec*_mu)
@@ -410,7 +402,7 @@ def run_all(h5_fname=None,
     # mu
     _mu = []
     for _z in percentiles['zred']:
-        _mu.append(lens_mu.scale_mu(zred=_z, px=obs['x_lensmap'], py=obs['y_lensmap'], verbose=False))
+        _mu.append(mu_at(_z, obs['x_lensmap'], obs['y_lensmap'], lens_mu.scale_mu))
     percentiles['mu'] = np.array(_mu)
 
     perc_fname = _h5_fname.replace('mcmc', 'perc')
@@ -427,7 +419,7 @@ def run_all(h5_fname=None,
     np.savez(sname, chains=chains, chain_ml=chain_ml, sub_idx=sub_idx)
     print('saved chains to', sname)
 
-    mu_map = lens_mu.scale_mu(zred=chain_ml[res['theta_index']['zred']], px=obs['x_lensmap'], py=obs['y_lensmap'], verbose=False)
+    mu_map = mu_at(chain_ml[res['theta_index']['zred']], obs['x_lensmap'], obs['y_lensmap'], lens_mu.scale_mu)
     
     spec_fname = _h5_fname.replace('mcmc', 'spec')
     spec_fname = spec_fname.replace('.h5', '.npz')

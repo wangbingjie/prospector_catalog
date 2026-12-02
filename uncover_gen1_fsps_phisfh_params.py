@@ -20,7 +20,8 @@ import postprocess_parrot as pp
 
 # - Parser with default arguments -
 parser = prospect.prospect_args.get_parser()
-parser.add_argument('--catalog', type=str, default=ut_cwd.fcat_phot_latest)
+# utils.fcat_phot_latest is undefined; default matches the parrot phisfh script
+parser.add_argument('--catalog', type=str, default="UNCOVER_v5.0.1_LW_SUPER_CATALOG.fits")
 parser.add_argument('--idx0', type=int, default=0,
                     help="Range of galaxies to fit, from idx0 to idx1-1; zero-index row number of the catalog.")
 parser.add_argument('--idx1', type=int, default=1,
@@ -172,7 +173,7 @@ def lnprobfn(theta, model=None, obs=None, sps=None, noise=(None, None),
         lnnull = np.zeros(_obs["ndof"]) - 1e18  # np.infty
         #lnnull = -np.infty
     else:
-        lnnull = -np.infty
+        lnnull = -np.inf
 
     # --- Calculate prior probability and exit if not within prior ---
     lnp_prior = model.prior_product(theta, nested=nested)
@@ -290,6 +291,6 @@ for ifit in np.arange(args.idx0, args.idx1, 1):
 
     print('Finished. Saved to {}'.format(hfile))
     
-    pp.run_all(h5_fname=h5_fname, fit='fsps_sfhgas', prior='phisfh', mod_fsps=model, sps=sps,
+    pp.run_all(h5_fname=h5_fname, fit='fid', prior='phisfh', mod_fsps=model, sps=sps,
                input_folder=run_params['outdir'], output_folder=run_params['outdir'], 
                catalog_file=catalog_file)

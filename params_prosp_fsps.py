@@ -2,12 +2,14 @@ import sys, os
 import numpy as np
 from astropy.cosmology import WMAP9 as cosmo
 from prospect.models import priors, transforms
+import sfh_bins
 
 def params_fsps_phisfh(obs=None, free_gas_logu=False, **extra):
     '''mass + metallicity + sfh priors from p-beta
     '''
 
     from prospect.models import priors_beta as PZ
+    sfh_bins.use_matched_prior_bins(PZ)
 
     if free_gas_logu:
         fit_order = ['nzsfh',
@@ -102,7 +104,7 @@ def params_fsps_phisfh(obs=None, free_gas_logu=False, **extra):
                              "init": 0.0, "units": "optical depth towards young stars",
                              "prior": None}
     model_params['dust_index'] = {'N': 1, 'isfree': True,
-                                  'init': 0.7,
+                                  'init': 0.0,
                                   'units': '',
                                   'prior': priors.Uniform(mini=-1.0, maxi=0.4)}
 
@@ -173,6 +175,9 @@ def params_fsps_phisfh(obs=None, free_gas_logu=False, **extra):
 def params_fsps_alpha(obs=None, free_gas_logu=False, **extra):
     '''p-alpha priors
     '''
+
+    from prospect.models import priors_beta as PZ
+    sfh_bins.use_matched_prior_bins(PZ)
 
     if free_gas_logu:
         fit_order = ['zred', 'logmass', 'logzsol', 'logsfr_ratios',
@@ -317,38 +322,9 @@ def params_fsps_alpha(obs=None, free_gas_logu=False, **extra):
     return (model_params, fit_order)
 
 def zred_to_agebins(zred=None,**extras):
-    """parrot v3 and after
-
-    Set the nonparameteric SFH age bins depending on the age of the universe
-    at ``zred``. The first bin is not altered and the last bin is always 10% of
-    the upper edge of the oldest bin, but the intervening bins are evenly
-    spaced in log(age).
-
-    Parameters
-    ----------
-    zred : float
-        Cosmological redshift.  This sets the age of the universe.
-
-    agebins :  ndarray of shape ``(nbin, 2)``
-        The SFH bin edges in log10(years).
-
-    Returns
-    -------
-    agebins : ndarray of shape ``(nbin, 2)``
-        The new SFH bin edges.
+    """model sfh bins, (nbin, 2) log10 yr; see sfh_bins.zred_to_agebins.
     """
-    amin = 7.1295
-    nbins_sfh = 7
-    tuniv = cosmo.age(zred)[0].value*1e9 # because input zred is atleast_1d
-    tbinmax = (tuniv*0.9)
-    if (zred <= 3.):
-        agelims = [0.0,7.47712] + np.linspace(8.0,np.log10(tbinmax),nbins_sfh-2).tolist() + [np.log10(tuniv)]
-    else:
-        agelims = np.linspace(amin,np.log10(tbinmax),nbins_sfh).tolist() + [np.log10(tuniv)]
-        agelims[0] = 0
-
-    agebins = np.array([agelims[:-1], agelims[1:]])
-    return agebins.T
+    return sfh_bins.zred_to_agebins(zred)
 
 def logsfr_ratios_to_masses(logmass=None, logsfr_ratios=None, agebins=None, **extras):
     """This converts from an array of log_10(SFR_j / SFR_{j+1}) and a value of

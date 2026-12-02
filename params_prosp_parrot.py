@@ -3,10 +3,13 @@ import numpy as np
 from astropy.cosmology import WMAP9 as cosmo
 from prospect.models import priors, transforms
 from prospect.models import priors_beta as PZ
+import sfh_bins
 
 def params_parrot_phisfh(obs=None, **extra):
     '''mass + metallicity + sfh priors from p-beta
     '''
+
+    sfh_bins.use_matched_prior_bins(PZ)
 
     fit_order = ['nzsfh',
                  'dust2',
@@ -62,7 +65,7 @@ def params_parrot_phisfh(obs=None, **extra):
                              'units': '',
                              'prior': priors.FastTruncatedNormal(a=0.0, b=4.0, mu=0.3, sig=1.0)}
 
-    model_params['dust_index'] = {'N': 1, 'isfree': True, 'init': 0.7,
+    model_params['dust_index'] = {'N': 1, 'isfree': True, 'init': 0.0,
                                   'units': '',
                                   'prior': priors.FastUniform(a=-1.0, b=0.4)}
 
@@ -111,6 +114,8 @@ def params_parrot_phisfhfixzred(obs=None, **extra):
     '''mass + metallicity + sfh priors from p-beta
     redshift fixed to obs['zspec']
     '''
+
+    sfh_bins.use_matched_prior_bins(PZ)
 
     fit_order = ['nzsfh',
                  'dust2',
@@ -166,7 +171,7 @@ def params_parrot_phisfhfixzred(obs=None, **extra):
                              'units': '',
                              'prior': priors.FastTruncatedNormal(a=0.0, b=4.0, mu=0.3, sig=1.0)}
 
-    model_params['dust_index'] = {'N': 1, 'isfree': True, 'init': 0.7,
+    model_params['dust_index'] = {'N': 1, 'isfree': True, 'init': 0.0,
                                   'units': '',
                                   'prior': priors.FastUniform(a=-1.0, b=0.4)}
 
@@ -215,6 +220,8 @@ def params_parrot_alpha(obs=None, **extra):
     '''p-alpha priors
     '''
 
+    sfh_bins.use_matched_prior_bins(PZ)
+
     fit_order = ['zred', 'logmass', 'logzsol',
                  'logsfr_ratios',
                  'dust2',
@@ -258,7 +265,7 @@ def params_parrot_alpha(obs=None, **extra):
                              'units': '',
                              'prior': priors.FastTruncatedNormal(a=0.0, b=4.0, mu=0.3, sig=1.0)}
 
-    model_params['dust_index'] = {'N': 1, 'isfree': True, 'init': 0.7,
+    model_params['dust_index'] = {'N': 1, 'isfree': True, 'init': 0.0,
                                   'units': '',
                                   'prior': priors.FastUniform(a=-1.0, b=0.4)}
 

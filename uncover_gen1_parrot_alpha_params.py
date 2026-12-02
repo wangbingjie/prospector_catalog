@@ -24,11 +24,10 @@ from pirate.independent_pixels.utils import get_phot
 import utils as ut_cwd
 import mu_from_maps as lens_mu
 
-sys.path.append(ut_cwd.data_dir('pbeta'))
 import emulator as Emu
 
 pdir = ut_cwd.data_dir(data='pirate')
-multiemul_file = os.path.join(pdir, "pirate/data/nn/parrot_v4_obsphot_512n_5l_24s_00z24.npy")
+multiemul_file = os.path.join(pdir, "parrot_v4_obsphot_512n_5l_24s_00z24.npy")
 
 # - Parser with default arguments -
 parser = prospect.prospect_args.get_parser()
@@ -171,7 +170,7 @@ def lnprobfn(theta, model=None, obs=None, sps=None, noise=(None, None),
         lnnull = np.zeros(_obs["ndof"]) - 1e18  # np.infty
         #lnnull = -np.infty
     else:
-        lnnull = -np.infty
+        lnnull = -np.inf
 
     # --- Calculate prior probability and exit if not within prior ---
     lnp_prior = model.prior_product(theta, nested=nested)
