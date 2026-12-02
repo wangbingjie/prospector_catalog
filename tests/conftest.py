@@ -2,14 +2,6 @@
 # conftest.py
 # shared pytest setup for the prospector_catalog tests.
 #
-# - puts the repo root on sys.path so the top-level scripts import as modules.
-# - IS_V2, requires_v2: v2-api detection and skip marker; later files use
-#   `from conftest import requires_v2` then `pytestmark = requires_v2`.
-# - slow marker registered in pytest_configure.
-# - stub_lens_maps(monkeypatch): installs a stand-in `mu_from_maps` module in
-#   sys.modules (scale_mu -> 1.0, xy_in_kappa_and_gamma -> (-1, -1)); the real
-#   module loads cluster-only lens maps at import. undone after each test.
-#
 # usage:
 #   def test_x(stub_lens_maps):
 #       import postprocess_parrot

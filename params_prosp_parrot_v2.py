@@ -2,14 +2,10 @@
 # params_prosp_parrot_v2.py
 # parrot fixed-redshift model dictionary for prospector v2.
 #
-# why: v2's fixed-z BetaPrior drops zred from the nzsfh vector (length 8, not
-# 9), so the v1 builder's indices and N=9 no longer match.
-#
-# - fixz_nzsfh_to_logmass(nzsfh): returns nzsfh[0].
-# - fixz_nzsfh_to_logzsol(nzsfh): returns nzsfh[1].
-# - fixz_nzsfh_to_logsfr_ratios(nzsfh): returns nzsfh[2:].
-# - params_parrot_phisfhfixzred(obs): calls the v1 builder, then resizes nzsfh
-#   to 8, fixes zred at obs['zspec'], rewires the dependent transforms.
+# - fixz_nzsfh_to_logmass(nzsfh): returns nzsfh[0]
+# - fixz_nzsfh_to_logzsol(nzsfh): returns nzsfh[1]
+# - fixz_nzsfh_to_logsfr_ratios(nzsfh): returns nzsfh[2:]
+# - params_parrot_phisfhfixzred(obs): v1 model with nzsfh N=8 and zred fixed
 #
 # usage:
 #   from params_prosp_parrot_v2 import params_parrot_phisfhfixzred
@@ -35,6 +31,7 @@ def fixz_nzsfh_to_logsfr_ratios(nzsfh=None, **extras):
 def params_parrot_phisfhfixzred(obs=None, **extra):
     model_params, fit_order = params_prosp_parrot.params_parrot_phisfhfixzred(obs=obs, **extra)
 
+    # v2 fixed-z BetaPrior drops zred from nzsfh (length 8, not 9)
     model_params['nzsfh']['N'] = 8
     model_params['nzsfh']['init'] = np.array([8, 0.0, 0, 0, 0, 0, 0, 0])
 

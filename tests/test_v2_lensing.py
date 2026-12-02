@@ -1,23 +1,6 @@
 # =============================================================================
 # test_v2_lensing.py
-# v2-only tests (skipped via requires_v2) for the lensed posterior in v2_lensing.py.
-#
-# - const_model_t: ProspectorParams; predict returns theta[0] in every band
-#   of a photometry obs, None for other kinds (as the emulator does).
-# - const_model / phot_obs: one free zred (TopHat(0, 10)); three-band photometry.
-# - test_lensed_equals_unlensed_when_mu_is_one: mu = 1 reproduces upstream lnprobfn.
-# - test_lensed_mu2_matches_demagnified_data: mu = 2 equals fitting data / 2,
-#   up to the jacobian term -n ln 2.
-# - test_magnification_called_with_model_zred: mu is evaluated at params["zred"].
-# - test_lensed_outside_prior_is_minus_inf: prior -inf returns -inf before predict.
-# - test_lensed_nonfinite_mu_*: nan or inf mu returns -inf for negative=False
-#   and negative=True (as outside the prior), -1e18 per dof in residuals mode.
-# - test_lensed_residuals_are_scaled_chi: residuals use the magnified prediction.
-# - test_lensed_negative_flips_sign / test_lensed_nested_drops_prior.
-# - test_lensed_keeps_none_predictions: a None prediction (emulator, no-data
-#   spectrum) passes through unscaled.
-# - test_magnification_outside_fov_is_one: px or py < 0 never touches the maps.
-# - test_magnification_inside_fov_calls_scale_mu: forwards zred, px, py.
+# v2-only tests for the lensed posterior in v2_lensing.py.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_v2_lensing.py -v

@@ -1,13 +1,6 @@
 # =============================================================================
 # test_param_inits.py
-# every model-parameter builder starts inside its prior (runs in both envs).
-#
-# - restore_prior_bins: saves/restores priors_beta.z_to_agebins_rescale (the
-#   builders patch it globally).
-# - builder_cases(): (label, callable) pairs; the v2 fixzred builder is used
-#   under v2, the v1 one under v1.
-# - test_init_inside_prior: prior_product(model.theta) is finite. parrot_alpha
-#   is a strict xfail under v1: the installed v1 student-t prior reads np.NINF.
+# every model-parameter builder starts inside its prior (both envs).
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_param_inits.py -v
@@ -26,8 +19,7 @@ import params_prosp_parrot
 
 ZSPEC_OBS = {'zspec': 2.4}
 
-# p-dev-bw's installed FastTruncatedEvenStudentTFreeDeg2.__call__ reads np.NINF
-# (removed in numpy 2) on every array call; env bug, not an init problem
+# p-dev-bw's installed student-t prior reads np.NINF (removed in numpy 2); env bug
 V1_NINF_XFAIL = pytest.mark.xfail(not IS_V2, raises=AttributeError, strict=True,
                                   reason="p-dev-bw prospector priors use np.NINF (numpy 2)")
 

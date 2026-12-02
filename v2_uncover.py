@@ -2,32 +2,6 @@
 # v2_uncover.py
 # shared pieces of the prospector v2 uncover (abell 2744) photometry fits.
 #
-# - DYNESTY_STD, DYNESTY_PRESETS: v1 uncover dynesty settings, v2 names.
-# - NAUTILUS_STD, NAUTILUS_PRESETS: nautilus settings (the default sampler).
-# - sampler_settings(sampler): returns (std, presets) for 'nautilus' or
-#   'dynesty'; raises ValueError otherwise.
-# - base_config(dyn, outdir, sampler): returns the run dict for preset dyn
-#   (0 stringent, 1 lighter, 2 debug) of sampler (default nautilus); outdir
-#   gets a trailing '/'. raises KeyError for an unknown dyn.
-# - object_config(base, objid, ra, dec, px, py, **extra): returns a deep copy
-#   of base plus objid, ra, dec, x_lensmap, y_lensmap and extra (e.g. zspec).
-# - catalog_path(name, subdir): returns name if absolute, else
-#   <utils.data_dir('gen1')>/<subdir>/<name> as in v1.
-# - read_phot(cat, idx, mb): reads one catalog row; alma kept if the catalog
-#   has f_alma (v1 logic), 1d3mm dropped if sedpy lacks it. returns
-#   (flux, unc, filternames), maggies.
-# - is_missing(value): True when a catalog value is masked or non-finite.
-# - load_phot_obs(cat, idx, mb, err_floor): returns the Photometry, or None
-#   when the row has no usable data (rectify assertion, v1 "no phot").
-# - empty_spectrum(): returns a Spectrum with no data, so the model spectrum
-#   is predicted but not fit. upstream Spectrum() stores flux = array(None),
-#   which fails rectify; flux and uncertainty are reset to None.
-# - fit_one(obs_list, model, sps, config, magnification, hfile): runs
-#   fit_model with the lensed lnprobfn, writes the h5 with normalized log
-#   weights.
-#
-# note: importing utils sets warnings.filterwarnings('ignore') globally.
-#
 # usage:
 #   from v2_uncover import base_config, object_config, load_phot_obs, fit_one
 #   base = base_config(dyn=0, outdir='chains_parrot/', sampler='nautilus')
@@ -46,12 +20,13 @@ from prospect.fitting import fit_model
 from prospect.io import write_results
 from prospect.observation import Spectrum
 
+# importing utils sets warnings.filterwarnings('ignore') globally
 import utils as ut
 from v2_lensing import lnprobfn_lensed
 from v2_obs import build_phot_obs, drop_missing_alma
 from v2_results import normalize_log_weight
 
-# v1 uncover settings; v2 names are DynamicNestedSampler.__init__ or run_nested kwargs
+# v1 uncover settings under v2 names
 DYNESTY_STD = {
     'nested_sampler': 'dynesty',
     'bound': 'multi',
@@ -76,7 +51,6 @@ DYNESTY_PRESETS = {
 }
 
 
-# nautilus names: Sampler.__init__ or Sampler.run kwargs (n_live, n_eff via prospect)
 NAUTILUS_STD = {
     'nested_sampler': 'nautilus',
     'nested_nlive': 2000,
@@ -146,12 +120,14 @@ def load_phot_obs(cat, idx, mb, err_floor=0.05):
     flux, unc, filternames = read_phot(cat, idx, mb)
     try:
         return build_phot_obs(flux, unc, filternames, err_floor=err_floor)
+    # rectify asserts when no band is usable (v1 "no phot")
     except AssertionError:
         print('no phot')
         return None
 
 
 def empty_spectrum():
+    # upstream Spectrum() stores flux = array(None), which fails rectify
     spec = Spectrum()
     spec.flux, spec.uncertainty = None, None
     return spec

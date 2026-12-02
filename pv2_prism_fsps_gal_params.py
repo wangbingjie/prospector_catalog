@@ -3,27 +3,6 @@
 # prospector v2 fit of photometry + nirspec prism spectrum (port of
 # pv1_prism_fsps_gal_params.py).
 #
-# - parse_args(argv): cli arguments; argv=None reads sys.argv.
-# - output_name(objid, pmodel, run): returns the h5 file name.
-# - read_phot(objid, cat_phot): reads catalog fluxes (maggies) for one object;
-#   returns (flux, unc, filternames).
-# - build_obs(objid, zspec, cat_phot, spec_fits, disp_fits, npoly, rm_cont):
-#   returns [poly_spectrum_t, Photometry]; polynomial order is npoly, or 0
-#   when rm_cont is off.
-# - spec_model_t: SpecModel whose emission-line widths use the library
-#   resolution clipped at 0 (fsps negative = approximate), so lines outside
-#   miles get hypot(eline_sigma, inst) as in v1; continuum path unchanged.
-# - build_model(observations, pmodel, zspec, neb_marg): returns a spec_model_t
-#   (palpha: zred free within zspec +/- 0.1; pbeta: zred fixed at zspec).
-# - build_sps(zcontinuous): returns a FastStepBasis.
-# - build_config(args): returns the run dict for args.nested_sampler
-#   (nautilus default, or dynesty) and preset args.dyn; raises ValueError for
-#   any other sampler.
-# - main(argv): fits one object, writes the h5 to outdir (log weights
-#   normalized via v2_results.normalize_log_weight).
-#
-# note: importing utils sets warnings.filterwarnings('ignore') globally.
-#
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python pv2_prism_fsps_gal_params.py \
 #       --objid 27482 --zspec 2.660909 --cat_phot <cat> --spec_fits <spec> \
@@ -47,6 +26,7 @@ from prospect.sources import FastStepBasis
 import params_prosp_fsps as pfile
 from params_prosp_parrot_v2 import (fixz_nzsfh_to_logmass, fixz_nzsfh_to_logzsol,
                                     fixz_nzsfh_to_logsfr_ratios)
+# importing utils sets warnings.filterwarnings('ignore') globally
 import utils as ut_phot
 from v2_obs import build_phot_obs, build_prism_obs, build_spec_noise, drop_missing_alma
 from v2_results import normalize_log_weight
@@ -55,7 +35,6 @@ ELINES_TO_FIT = ['Ba-beta 4861', 'Ba-alpha 6563', 'Ba-gamma 4341', 'Pa-5 9546',
                  'Pa-delta 1.00494um', 'He I 1.08303um', 'Pa-gamma 1.09381um',
                  'Pa-beta 1.28181um', '[O III] 4959', '[O III] 5007']
 
-# v2 dynesty names: DynamicNestedSampler.__init__ or run_nested kwargs
 DYNESTY_STD = {
     'nested_sampler': 'dynesty',
     'bound': 'multi',
@@ -80,7 +59,6 @@ DYNESTY_PRESETS = {
     2: {'maxcall': 2000, 'maxcall_init': 2000},
 }
 
-# nautilus names: Sampler.__init__ or Sampler.run kwargs (n_live, n_eff via prospect)
 NAUTILUS_STD = {
     'nested_sampler': 'nautilus',
     'nested_nlive': 2000,
@@ -133,7 +111,7 @@ def read_phot(objid, cat_phot):
         raise ValueError("objid {} not in {}".format(objid, cat_phot))
     filter_dict = ut_phot.filter_dictionary()
     codes, names = list(filter_dict.keys()), list(filter_dict.values())
-    # get_cat_fnu writes alma into the last slot, so read with alma kept, then drop it
+    # get_cat_fnu writes alma into the last slot; read with alma kept, then drop it
     flux = ut_phot.get_fnu_maggies(rows[0], cat, codes)
     unc = ut_phot.get_enu_maggies(rows[0], cat, codes)
     flux, unc, kept = drop_missing_alma(flux, unc, names,
@@ -170,7 +148,7 @@ def zred_params(pmodel, zspec):
         return model_params, fit_order
     if pmodel == 'pbeta':
         model_params, fit_order = pfile.params_fsps_phisfh(free_gas_logu=True)
-        # v2 fixed-z beta prior drops zred from nzsfh: (logmass, logzsol, 6 ratios)
+        # v2 fixed-z beta prior drops zred from nzsfh (length 8, not 9)
         model_params['nzsfh'] = {'N': 8, 'isfree': True,
                                  'init': np.array([8, 0.0, 0, 0, 0, 0, 0, 0]),
                                  'prior': PZ.PhiSFHfixZred(zred=zspec,
@@ -190,8 +168,8 @@ def zred_params(pmodel, zspec):
 class spec_model_t(SpecModel):
 
     def cache_eline_parameters(self, obs, nsigma=5, forcelines=False):
-        # upstream uses |lib|, which exceeds the prism width outside miles and
-        # sets line widths to |lib|; clip only for this step, then restore
+        # upstream uses |lib|, which exceeds the prism width outside miles;
+        # clip negative (approximate) libres to 0 for this step only
         signed = self._library_resolution
         self._library_resolution = np.clip(signed, 0, None)
         try:
@@ -208,7 +186,6 @@ def build_model(observations, pmodel, zspec, neb_marg, **extras):
     model_params['sigma_smooth']['isfree'] = False
     model_params['sigma_smooth']['init'] = 0
 
-    # pixel outlier model for poorly modeled noise
     model_params['f_outlier_spec'] = {'N': 1, 'isfree': True, 'init': 0.01,
                                       'prior': priors.TopHat(mini=1e-5, maxi=0.2)}
     model_params['nsigma_outlier_spec'] = {'N': 1, 'isfree': False, 'init': 50.0}
@@ -227,7 +204,7 @@ def build_model(observations, pmodel, zspec, neb_marg, **extras):
     else:
         print('no neb marginalization')
 
-    # physical line width; v2 adds the instrumental width in quadrature
+    # intrinsic line width; v2 adds the instrumental width in quadrature
     model_params['eline_sigma'] = {'N': 1, 'isfree': True, 'init': 100.0, 'units': r'km/s',
                                    'prior': priors.TopHat(mini=0, maxi=5000)}
 

@@ -1,17 +1,6 @@
 # =============================================================================
 # v2_lensing.py
-# lensed posterior for prospector v2: model fluxes times the magnification
-# mu(zred) of abell 2744.
-#
-# - magnification_fn(px, py, scale_mu): returns mu(zred); 1.0 when px < 0 or
-#   py < 0 (outside the lens-model fov, v1 fit those unlensed), else
-#   scale_mu(zred=z, px=px, py=py, verbose=False).
-# - lnprobfn_lensed(theta, model, observations, sps, magnification, ...):
-#   prospect.fitting.fitting.lnprobfn with every prediction multiplied by
-#   magnification(model.params["zred"][0]); prior, nested, residuals, negative
-#   and -inf handling identical to upstream. None predictions pass through.
-#   a non-finite magnification (scale_mu nan near critical curves) returns
-#   the same value as a point outside the prior (-inf, or -1e18 residuals).
+# lensed posterior for prospector v2: model fluxes times mu(zred) of abell 2744.
 #
 # usage:
 #   from functools import partial
@@ -26,6 +15,7 @@ from prospect.likelihood.likelihood import compute_chi, compute_lnlike
 
 
 def magnification_fn(px, py, scale_mu):
+    # outside the lens-model fov; v1 fit these unlensed
     if px < 0 or py < 0:
         return lambda z: 1.0
     return lambda z: scale_mu(zred=z, px=px, py=py, verbose=False)
@@ -55,6 +45,7 @@ def lnprobfn_lensed(theta, model=None, observations=None, sps=None, magnificatio
         print("There was an error during the likelihood call at parameters {}".format(theta))
         raise
 
+    # scale_mu returns nan near critical curves; treat as outside the prior
     mu = magnification(model.params["zred"][0])
     if not np.isfinite(mu):
         return lnnull

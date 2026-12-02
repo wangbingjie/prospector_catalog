@@ -1,20 +1,7 @@
 # =============================================================================
 # postprocess_parrot_wrap_v2.py
-# batch post-processing of finished prospector v2 fits with run_all_v2
-# (port of postprocess_parrot_wrap.py; same cli).
-#
-# - parse_args(argv): v1 cli; argv=None reads sys.argv.
-# - h5_name(objid, prior): returns "id_<objid>_mcmc_<prior>.h5" (v1 name).
-# - build_model(free_gas_logu): returns a SpecModel with params_fsps_phisfh
-#   (nzsfh N=9); fixed-z chains (nzsfh N=8) are predicted with zred = zspec
-#   from the h5 run_params.
-# - build_sps(zcontinuous): returns a FastStepBasis.
-# - main(argv): splits the ids of indir (or ids_file) into narr groups and
-#   post-processes group iarr, skipping ids with a *_spec_* file in outdir.
-#   indir and outdir are under utils.data_dir('cwd') (v1 passed indir to
-#   run_all relative to the working directory).
-#
-# note: importing mu_from_maps loads the cluster-only lens maps.
+# batch post-processing of finished prospector v2 fits (port of
+# postprocess_parrot_wrap.py; same cli).
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python postprocess_parrot_wrap_v2.py \
@@ -27,6 +14,7 @@ import numpy as np
 from prospect.models import SpecModel
 from prospect.sources import FastStepBasis
 
+# loads the cluster-only lens maps
 import mu_from_maps as lens_mu
 import params_prosp_fsps as pfile
 import utils as ut_cwd
@@ -52,6 +40,7 @@ def h5_name(objid, prior):
 
 
 def build_model(free_gas_logu=False):
+    # nzsfh N=9; fixed-z (N=8) chains are predicted with zred = zspec
     model_params, fit_order = pfile.params_fsps_phisfh(free_gas_logu=free_gas_logu)
     return SpecModel(model_params)
 
@@ -63,6 +52,7 @@ def build_sps(zcontinuous=2):
 def main(argv=None):
     args = parse_args(argv)
     print(args)
+    # v1 passed indir relative to the working directory
     ddir = ut_cwd.data_dir('cwd')
     indir = os.path.join(ddir, args.indir)
     outdir = os.path.join(ddir, args.outdir)

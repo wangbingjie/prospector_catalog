@@ -2,23 +2,6 @@
 # uncover_gen1_parrot_alpha_params_v2.py
 # prospector v2 parrot-emulator fit of lensed uncover photometry, p-alpha
 # prior, free redshift (port of uncover_gen1_parrot_alpha_params.py).
-# v1 had no --dyn; the standard dynesty run (dyn 0) is used.
-#
-# - EMULATOR_FILE: parrot emulator weights, same path as the phisfh script
-#   (v1 alpha joined pirate/data/nn/ onto data_dir('pirate') twice; fixed).
-# - parse_args(argv): v1 cli; argv=None reads sys.argv.
-# - output_name(objid): returns "id_<objid>_mcmc_alpha.h5" (v1 name).
-# - alpha_config(outdir, sampler): returns base_config(0, outdir, sampler);
-#   for dynesty adds maxcall 5e7 and maxiter 1e6, the v1 parser defaults v1
-#   alpha ran with (it never set them).
-# - build_model(filternames, emulator_data): returns an emulator_beta_t with
-#   the params_parrot_alpha model.
-# - main(argv): fits catalog rows idx0..idx1-1 with all medium bands
-#   (filter_dictionary(mb=True) as in v1); outdir is under
-#   utils.data_dir('cwd') as in v1; each fit multiplies the model by the lens
-#   magnification at the object position (1 outside the fov).
-#
-# note: importing mu_from_maps loads the cluster-only lens maps.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python uncover_gen1_parrot_alpha_params_v2.py \
@@ -32,6 +15,7 @@ from astropy.table import Table
 
 import prospect
 
+# loads the cluster-only lens maps
 import mu_from_maps as lens_mu
 import params_prosp_parrot as pfile
 import utils as ut
@@ -40,6 +24,7 @@ from v2_lensing import magnification_fn
 from v2_uncover import (DEFAULT_SAMPLER, base_config, catalog_path, fit_one, load_phot_obs,
                         object_config)
 
+# v1 alpha doubled pirate/data/nn/ in this path; fixed
 # empty when the pirate folder is absent; load_emulator then fails on the path
 EMULATOR_FILE = os.path.join(ut.data_dir(data='pirate') or '',
                              "parrot_v4_obsphot_512n_5l_24s_00z24.npy")
@@ -62,6 +47,7 @@ def output_name(objid):
 
 
 def alpha_config(outdir, sampler=DEFAULT_SAMPLER):
+    # v1 had no --dyn; dynesty limits are the v1 parser defaults v1 alpha ran with
     config = base_config(0, outdir, sampler)
     if sampler == 'dynesty':
         config.update({'maxcall': 50000000, 'maxiter': 1000000})

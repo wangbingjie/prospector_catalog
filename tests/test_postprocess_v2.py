@@ -1,41 +1,6 @@
 # =============================================================================
 # test_postprocess_v2.py
-# tests (v2 ones marked requires_v2; the rest run in both envs) for postprocess_parrot_v2.py,
-# save_spec_v2.py and the run_all_v2 call in uncover_gen1_fsps_phisfh_params_v2.py.
-#
-# - restore_prior_bins: autouse; undoes the builders' global priors_beta patch.
-# - test_lens_coords_survive_h5_roundtrip: x_lensmap, y_lensmap come back from
-#   run_params; the max-lnlike sample is the last chain row.
-# - test_unstructured_chain_column_order: v1 parrot model (nzsfh N=9) maps onto
-#   the v1 'fid' columns; dtype-derived theta_index equals model.theta_index.
-# - test_fixz_chain_inserts_zspec_column: fixed-z model (nzsfh N=8) gets a
-#   constant zred = zspec column, other columns shift by one.
-# - test_to_v1_layout_missing_param_raises: a v1 column absent from the chain
-#   raises KeyError.
-# - test_model_theta_*: theta for the prediction model assembled by v1 column
-#   name; an N=9 model takes zred = zspec from a fixed-z chain; extra chain
-#   params dropped; a model param absent from the layout raises KeyError.
-# - test_alpha_chain_maps_to_v1_layout: p-alpha chain (free zred, logmass,
-#   logsfr_ratios vector) maps to v1 zred, total_mass, logsfr_ratios_k and back.
-# - test_model_theta_fixz_model_rejects_other_zred: an N=8 model raises
-#   ValueError for a row whose zred differs from its fixed zred.
-# - test_mu_fn_*: lens coords outside the fov or absent give mu = 1; absent
-#   coords print a one-line lowercase notice once per call.
-# - test_run_all_v2_outputs: toy fixed-z h5 + stub N=8 or N=9 prediction
-#   model; three npz files,
-#   stellar_mass = total_mass + log10(mfrac), model photometry magnified.
-#   synthetic_u/g/i (absent from the local sedpy) replaced by sdss_u0/g0/i0.
-# - test_band_columns_follow_filternames: catalog columns reordered to the
-#   h5 photometry filters; other bands dropped.
-# - test_fsps_script_calls_run_all_v2: main post-processes each fitted h5.
-# - test_wrap_parse_args_v1_defaults: wrapper cli defaults as v1.
-# - test_wrap_skips_finished_ids: wrapper runs only ids without a spec file.
-# - test_fsps_phisfh_fixed_gas_logu_matches_fid (both envs): fsps phisfh
-#   free params with free_gas_logu=False expand to the v1 'fid' columns.
-# - test_v1_fsps_script_postprocesses_with_fid (both envs): v1 fsps script
-#   calls run_all with fit='fid'.
-# - test_mu_at_* (both envs): postprocess_parrot.mu_at is 1 outside the fov
-#   without calling scale_mu, else scale_mu(zred, px, py, verbose=False).
+# tests for postprocess_parrot_v2.py, save_spec_v2.py and run_all_v2 calls.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_postprocess_v2.py -v
@@ -283,7 +248,7 @@ def toy_fit_h5(tmp_path, phot_obs, nsamp=1200):
     return model, hfile
 
 
-# synthetic_u/g/i are not in the local sedpy; sdss stand-ins keep the 6-band layout
+# synthetic_u/g/i are absent from the local sedpy; sdss stand-ins keep 6 bands
 LOCAL_UVJ = ['bessell_U', 'bessell_V', 'twomass_J', 'sdss_u0', 'sdss_g0', 'sdss_i0']
 
 
@@ -368,7 +333,7 @@ def test_wrap_skips_finished_ids(stub_lens_maps, monkeypatch, tmp_path):
 
 
 def test_fsps_phisfh_fixed_gas_logu_matches_fid(pp1):
-    # both envs: v1 PolySpecModel(model_params) has no param_order, so dict order counts too
+    # v1 PolySpecModel has no param_order, so dict order counts too
     import params_prosp_fsps
     from prospect.models import ProspectorParams
     params, fit_order = params_prosp_fsps.params_fsps_phisfh(free_gas_logu=False)

@@ -3,16 +3,6 @@
 # prospector v2 parrot-emulator fit of lensed uncover photometry, p-beta
 # (phisfh) prior, free redshift (port of uncover_gen1_parrot_phisfh_params.py).
 #
-# - EMULATOR_FILE: parrot emulator weights, v1 location.
-# - parse_args(argv): v1 cli; argv=None reads sys.argv.
-# - output_name(objid): returns "id_<objid>_mcmc_phisfh.h5" (v1 name).
-# - build_model(filternames, emulator_data): returns an emulator_beta_t with
-#   the params_parrot_phisfh model.
-# - main(argv): fits catalog rows idx0..idx1-1; each fit multiplies the model
-#   by the lens magnification at the object position (1 outside the fov).
-#
-# note: importing mu_from_maps loads the cluster-only lens maps.
-#
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python uncover_gen1_parrot_phisfh_params_v2.py \
 #       --catalog UNCOVER_v5.0.1_LW_SUPER_CATALOG.fits --idx0 0 --idx1 10 --dyn 0
@@ -25,6 +15,7 @@ from astropy.table import Table
 
 import prospect
 
+# loads the cluster-only lens maps
 import mu_from_maps as lens_mu
 import params_prosp_parrot as pfile
 import utils as ut

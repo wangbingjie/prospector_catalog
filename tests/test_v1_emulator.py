@@ -1,11 +1,6 @@
 # =============================================================================
 # test_v1_emulator.py
-# v1-only tests (skipped under prospector v2 or without jax) for emulator.EmulatorBeta.
-#
-# - v1_emulator(monkeypatch): imports emulator.py; its import-time data path
-#   is absent off-cluster, so os.path.isdir reports the pirate nn dir present.
-# - test_emulator_beta_loads_and_predicts: a synthetic emulator dict saved to
-#   tmp_path loads (numpy 2: .item(), not .all()) and predict_phot is finite.
+# v1-only tests for emulator.EmulatorBeta (skipped under v2 or without jax).
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n p-dev-bw python -m pytest tests/test_v1_emulator.py -v

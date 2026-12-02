@@ -1,10 +1,6 @@
 # =============================================================================
 # test_numpy2_aliases.py
-# guards against numpy aliases removed in numpy 2.0 in the repo's scripts.
-#
-# - test_no_removed_numpy_aliases: every top-level .py file is free of
-#   np.infty / np.Inf / np.NINF / np.PINF / np.NaN / np.float_ (code lines;
-#   comments ignored). the v1 lensed lnprobfn read np.infty on every call.
+# guards against numpy aliases removed in numpy 2.0.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n p-dev-bw python -m pytest tests/test_numpy2_aliases.py

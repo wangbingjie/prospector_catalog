@@ -1,14 +1,6 @@
 # =============================================================================
 # test_v2_params.py
-# v2-only tests (skipped via requires_v2): the v1 model-parameter builders build under prospector v2.
-#
-# - patched_prior(monkeypatch): saves/restores priors_beta.z_to_agebins_rescale.
-# - test_fsps_params_build_specmodel: fsps builders give a SpecModel with a
-#   finite prior product.
-# - test_parrot_params_build: parrot builders give a ProspectorParams with a
-#   finite prior product.
-# - test_fixzred_prior_pins_redshift: v2 fixzred builder pins zred at zspec,
-#   nzsfh has 8 entries, logmass reads nzsfh[0].
+# v2-only: the v1 model-parameter builders build under prospector v2.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_v2_params.py -v

@@ -3,19 +3,6 @@
 # collects the *_spec_<prior>.npz files of run_all_v2 into one npz with the
 # observed photometry and the ml chi2 (port of save_spec.py).
 #
-# - parse_args(argv): v1 cli; argv=None reads sys.argv.
-# - band_columns(values, names, filternames): returns values reordered to
-#   filternames (the h5 photometry filters); bands not in filternames dropped.
-# - chi2(modmags, obsmags, obsunc): returns sum(((mod - obs) / unc)^2), unc
-#   floored at 5% of obs (v1).
-# - fit_filternames(chain_dir, prior): returns the Photometry filter names of
-#   the first *mcmc*<prior>* h5 in chain_dir.
-# - main(argv): reads every *_spec_<prior>.npz in indir, writes
-#   <outdir>/spec_<prior>_<indir>.npz (objid, obsmag, obsmag_unc, modspec_map,
-#   modmag_map, mu_map, chi2_fsps, nbands).
-#
-# note: importing utils sets warnings.filterwarnings('ignore') globally.
-#
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python save_spec_v2.py \
 #       --prior phisfh --indir chains_parrot --outdir results
@@ -27,6 +14,7 @@ import numpy as np
 from astropy.table import Table
 from prospect.io.read_results import results_from
 
+# importing utils sets warnings.filterwarnings('ignore') globally
 import utils as ut_cwd
 from v2_obs import phot_mask
 from v2_uncover import catalog_path, read_phot
@@ -46,6 +34,7 @@ def band_columns(values, names, filternames):
 
 
 def chi2(modmags, obsmags, obsunc):
+    # 5% error floor as in v1
     _obsunc = np.clip(obsunc, a_min=obsmags * 0.05, a_max=None)
     return (((modmags - obsmags) / _obsunc)**2).sum()
 

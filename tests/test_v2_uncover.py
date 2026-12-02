@@ -1,45 +1,6 @@
 # =============================================================================
 # test_v2_uncover.py
-# v2-only tests (skipped via requires_v2) for v2_uncover.py and the five
-# uncover_gen1_*_params_v2.py scripts.
-#
-# - test_base_config_v2_names: dyn=2 debug run, only v2 dynesty names.
-# - test_base_config_std_run / test_base_config_quick_run: v1 settings renamed.
-# - test_base_config_default_is_nautilus / test_base_config_nautilus_presets:
-#   nautilus is the default sampler; no dynesty-only keys; per-dyn presets.
-# - test_base_config_unknown_sampler_raises: sampler outside
-#   nautilus/dynesty raises ValueError.
-# - test_parse_args_sampler: every script defaults to nautilus and accepts
-#   --nested_sampler dynesty.
-# - test_alpha_config_nautilus_has_no_dynesty_limits: maxcall/maxiter are
-#   dynesty-only.
-# - test_nautilus_debug_run_end_to_end: fit_model runs nautilus with the
-#   dyn=2 config on a 2-d toy posterior (kwargs reach nautilus).
-# - test_base_config_outdir_trailing_slash: outdir ends with '/'.
-# - test_object_config_*: copy of base plus object fields; base untouched.
-# - test_catalog_path_*: absolute paths kept, names joined to the gen1 folder.
-# - test_parse_args_*: each script parses its v1 cli defaults.
-# - test_output_names_match_v1: h5 file names per script.
-# - test_zspec_clip_follows_v1 / test_zspec_model_prior_spans_clip: v1 clip
-#   and the nzsfh PhiSFH redshift range.
-# - test_parrot_*_model_*: parrot build_model on a fake emulator; zred free
-#   (lnprobfn_lensed finite), fixed at zspec, or bounded by the zspec clip.
-# - test_zspec_init_is_zspec_inside_prior: nzsfh zred init = zspec.
-# - test_alpha_emulator_file_matches_phisfh: no doubled pirate/data/nn path.
-# - test_fsps_catalog_default_matches_parrot: fsps --catalog default.
-# - test_fixzred_skips_nan_zspec: main skips nan and masked z_spec rows,
-#   fits the rest.
-# - test_alpha_config_keeps_v1_parser_limits: maxcall 5e7, maxiter 1e6.
-# - test_is_missing: masked or non-finite values count as missing.
-# - test_zspec_skips_missing_zspec_or_bounds: main skips rows whose z_spec,
-#   z_spec16 or z_spec84 is masked or non-finite.
-# - test_base_config_unknown_dyn_raises: dyn outside 0-2 raises KeyError.
-# - test_fit_one_writes_normalized_h5: fit_one on a toy model with a stub
-#   fit_model and [no-data spectrum, photometry]; h5 weights sum to 1, config
-#   and both observations are stored (read order is not the write order).
-# - test_empty_spectrum_*: no-data spectrum passes rectify, lnlike 0.
-# - test_fsps_lnprob_finite_real_object (slow): obs + model + sps for uncover
-#   27482, lnprobfn_lensed with mu = 1 is finite; predictions are finite.
+# v2-only tests for v2_uncover.py and the uncover_gen1_*_params_v2.py scripts.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_v2_uncover.py -v

@@ -1,11 +1,6 @@
 # =============================================================================
 # test_v2_results.py
-# tests for v2_results.py (v2-only by the test_v2_* naming rule; skipped under v1).
-#
-# - test_normalize_log_weight_exp_sums_to_one: weights finite, sum to 1, for
-#   log weights near 1e4 (exp overflows without normalization).
-# - test_normalize_log_weight_does_not_mutate_input: input dict and array
-#   unchanged; other keys carried over.
+# v2-only tests for v2_results.py.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_v2_results.py -v

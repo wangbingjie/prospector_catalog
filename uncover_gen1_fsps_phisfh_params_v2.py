@@ -3,22 +3,6 @@
 # prospector v2 fsps fit of lensed uncover photometry, p-beta (phisfh) prior,
 # free redshift (port of uncover_gen1_fsps_phisfh_params.py).
 #
-# - parse_args(argv): v1 cli; argv=None reads sys.argv. --catalog default
-#   matches uncover_gen1_parrot_phisfh_params.py (v1 used the undefined
-#   utils.fcat_phot_latest).
-# - output_name(objid): returns "id_<objid>_mcmc_phisfh.h5" (v1 name).
-# - build_obs(cat, idx): returns [no-data Spectrum, Photometry] (all medium
-#   bands, filter_dictionary(mb=True) as in v1), or None without usable
-#   photometry. the model spectrum is predicted but not fit.
-# - build_model(free_gas_logu): returns a SpecModel with params_fsps_phisfh.
-# - build_sps(zcontinuous): returns a FastStepBasis.
-# - main(argv): fits catalog rows idx0..idx1-1; outdir is under
-#   utils.data_dir('cwd') as in v1; each fit multiplies the model by the lens
-#   magnification at the object position (1 outside the fov), then
-#   post-processes the h5 with postprocess_parrot_v2.run_all_v2 (fit 'fid').
-#
-# note: importing mu_from_maps loads the cluster-only lens maps.
-#
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python uncover_gen1_fsps_phisfh_params_v2.py \
 #       --catalog UNCOVER_v5.0.1_LW_SUPER_CATALOG.fits --idx0 0 --idx1 10 --dyn 0
@@ -33,6 +17,7 @@ import prospect
 from prospect.models import SpecModel
 from prospect.sources import FastStepBasis
 
+# loads the cluster-only lens maps
 import mu_from_maps as lens_mu
 import params_prosp_fsps as pfile
 import utils as ut
@@ -44,7 +29,7 @@ from v2_uncover import (DEFAULT_SAMPLER, base_config, catalog_path, empty_spectr
 
 def parse_args(argv=None):
     parser = prospect.prospect_args.get_parser(["optimize", "nested"])
-    # default matches uncover_gen1_parrot_phisfh_params.py
+    # v1 default utils.fcat_phot_latest is undefined; matches the parrot phisfh script
     parser.add_argument('--catalog', type=str, default="UNCOVER_v5.0.1_LW_SUPER_CATALOG.fits")
     parser.add_argument('--idx0', type=int, default=0,
                         help="Range of galaxies to fit, from idx0 to idx1-1; zero-index row number of the catalog.")

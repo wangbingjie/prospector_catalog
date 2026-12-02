@@ -1,24 +1,6 @@
 # =============================================================================
 # test_pv2_prism.py
-# tests for pv2_prism_fsps_gal_params.py (v2-only; skipped under prospector v1).
-#
-# - restore_prior_bins: module fixture; saves and restores
-#   priors_beta.z_to_agebins_rescale (the model builders patch it globally).
-# - sps: module fixture; one FastStepBasis shared by all slow tests.
-# - observations: module fixture; build_obs on the local catalog and spectrum.
-# - built, built_palpha: (observations, model, sps) per pmodel.
-# - test_config_*, test_output_name_*, test_parse_args_*: cli and config;
-#   nautilus is the default sampler, dynesty via --nested_sampler dynesty.
-# - test_build_obs_* (slow): spectrum first, photometry second, f480m kept,
-#   polynomial order from --npoly and --rm_cont.
-# - test_lnprob_finite_both_models (slow): lnprobfn finite at model.theta.
-# - test_pbeta_zred_fixed_at_zspec (slow): zred not free, equals zspec.
-# - test_eline_width_is_quadrature_sum (slow): line width = hypot(eline_sigma,
-#   instrumental).
-# - test_eline_width_outside_miles_ignores_library (slow): pa-beta, he i 1.083
-#   width = hypot(eline_sigma, inst) although fsps |lib| > inst there.
-# - test_eline_fix_keeps_continuum_library_resolution (slow): the signed
-#   library resolution is restored after the line-width step.
+# v2-only tests for pv2_prism_fsps_gal_params.py.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_pv2_prism.py -v

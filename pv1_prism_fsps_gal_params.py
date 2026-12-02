@@ -106,8 +106,7 @@ def build_obs(objid, zspec, cat_phot, spec_fits,
     # ------- photometry -------
     ph = cat_phot[idx_phot]
 
-    # get_cat_fnu writes alma into the last slot, so read with alma kept, then
-    # drop alma (1d3mm) only, when sedpy lacks its transmission curve
+    # get_cat_fnu writes alma into the last slot; read with alma kept, then drop it
     flux = ut_phot.get_fnu_maggies(idx_phot, cat_phot, filter_code)
     unc = ut_phot.get_enu_maggies(idx_phot, cat_phot, filter_code)
     if '1d3mm' in filter_name and '1d3mm' not in sedpy.observate.list_available_filters():

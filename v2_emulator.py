@@ -1,24 +1,6 @@
 # =============================================================================
 # v2_emulator.py
-# numpy port of the parrot photometry emulator (emulator.EmulatorBeta) with a
-# prospector-v2 `predict`.
-#
-# - activation(name): returns the numpy activation matching jax.nn.<name>;
-#   raises ValueError for an unknown name.
-# - load_emulator(fp): reads the emulator .npy file, returns its dict.
-# - transition_theta(z, z0, deltaz): returns the sin/cos angle in an overlap.
-# - transition_coef(z, z0l, deltazl, z0r, deltazr): returns the weight of one
-#   sub-network at redshift z (0 outside, 1 inside, sin^2/cos^2 in overlaps).
-# - forward_pass(in_vec, net): returns the sub-network output in mag.
-# - demagify(mag): returns maggies, 10**(-0.4 mag).
-# - emulator_beta_t: ProspectorParams subclass.
-#   - __init__: keeps the sub-networks, sliced to `filternames`; raises
-#     ValueError if theta carries zred but zred != theta[0].
-#   - emulator_input(theta): sets parameters, returns the emulator input
-#     vector (theta without its zred slot, zred inserted at zred_index).
-#   - predict_phot(theta): returns maggies in `filternames` order.
-#   - predict(theta, observations): returns ([phot or None per obs], -1.0);
-#     raises ValueError if a photometry obs has other filters than `filternames`.
+# numpy port of the parrot photometry emulator with a prospector v2 `predict`.
 #
 # usage:
 #   from v2_emulator import load_emulator, emulator_beta_t
@@ -59,7 +41,6 @@ def _gelu(x):
     return 0.5 * x * (1.0 + np.tanh(np.sqrt(2.0 / np.pi) * (x + 0.044715 * x**3)))
 
 
-# numpy versions of the elementwise jax.nn activations, default arguments
 ACTIVATIONS = {
     "identity": lambda x: x,
     "relu": lambda x: np.maximum(x, 0.0),
@@ -109,7 +90,6 @@ def transition_coef(z, z0l, deltazl, z0r, deltazr):
 def forward_pass(in_vec, net):
     norm, denorm, wght, bias, act = net
     result = (in_vec - norm[0]) / norm[1]
-    # all hidden layers share `act`; the last layer is linear
     for ii in range(len(wght) - 1):
         result = act(np.dot(wght[ii], result) + bias[ii])
     result = np.dot(wght[-1], result) + bias[-1]
@@ -140,7 +120,7 @@ class emulator_beta_t(ProspectorParams):
         self.zred_index = emulator_data["zred_index"]
         self.emulator_limits = emulator_data["emulator_limits"]
         self.nets = [_slice_net(net, self.sorter) for net in emulator_data["nets"]]
-        # theta carries zred (at theta[0], as in v1) when zred is free or derived
+        # theta carries zred at theta[0] (as in v1) when zred is free or derived
         self.theta_has_zred = ("zred" in self.free_params
                                or "depends_on" in self.config_dict["zred"])
         self.filternames = list(filternames)

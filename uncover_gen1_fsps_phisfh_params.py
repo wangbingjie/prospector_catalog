@@ -20,7 +20,7 @@ import postprocess_parrot as pp
 
 # - Parser with default arguments -
 parser = prospect.prospect_args.get_parser()
-# default matches uncover_gen1_parrot_phisfh_params.py
+# utils.fcat_phot_latest is undefined; default matches the parrot phisfh script
 parser.add_argument('--catalog', type=str, default="UNCOVER_v5.0.1_LW_SUPER_CATALOG.fits")
 parser.add_argument('--idx0', type=int, default=0,
                     help="Range of galaxies to fit, from idx0 to idx1-1; zero-index row number of the catalog.")

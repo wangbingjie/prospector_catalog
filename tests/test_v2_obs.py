@@ -1,16 +1,6 @@
 # =============================================================================
 # test_v2_obs.py
-# tests for v2_obs.py (v2-only; skipped under prospector v1).
-#
-# - phot_mask, build_phot_obs: masking and error floor.
-# - test_drop_missing_alma_*: 1d3mm dropped only when sedpy lacks it.
-# - prism_resolution, build_prism_obs: resolution table and wavelength mask.
-# - build_spec_noise: sigma = (jitter * uncertainty)^2.
-# - poly_spectrum_t.instrumental_smoothing: no extra smoothing where the
-#   library is coarser than the instrument (negative fsps flag, |lib| > inst);
-#   identical to upstream when libres = 0; finite for a mixed libres;
-#   pixels next to the unsmoothed region match a brute-force per-pixel
-#   gaussian (atol 0.02); kernels below 1 km/s are treated as unsmoothed.
+# v2-only tests for v2_obs.py.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_v2_obs.py -v

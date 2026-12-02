@@ -142,7 +142,7 @@ def getSFH(chain, nagebins=7, sfrtimes=[10,30,100], tbins=100, theta_index=None,
         # go ahead and get the mass-weighted age too
         allMWA[iteration] = get_mwa(allagebins[iteration,:,:], allsfhs[iteration,:])
 
-        # exact sfr averaged over each timescale: mass formed in [0, t] / t
+        # exact mean sfr: mass formed in [0, t] / t
         for jj, t_myr in enumerate(sfrtimes):
             allsfrs[iteration, jj] = sfh_bins.sfr_avg(masses, allagebins[iteration,:,:], t_myr*1e6)
 

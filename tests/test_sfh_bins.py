@@ -1,17 +1,6 @@
 # =============================================================================
 # test_sfh_bins.py
-# unit tests for sfh_bins.py: model bins unchanged, prior bins on the model
-# scheme, exact window-averaged sfr, prior installed by the param builders.
-# runs in both p-dev-bw (v1) and pv2-main (v2).
-#
-# - old_zred_to_agebins(zred): verbatim copy of the published model bins.
-# - test_model_bins_unchanged: regression against the emulator training scheme.
-# - test_prior_bins_follow_model_scheme: prior edges in the galaxy frame equal
-#   agelims_log with the prior's tuniv; first edge t0 + 1 yr, last lookback(15).
-# - test_prior_third_edge_is_100myr_at_low_z: z <= 3 third edge at 100 myr.
-# - test_sfr_avg_constant_sfh: constant sfh returns its own sfr.
-# - test_param_builders_install_prior_bins: builders patch priors_beta and
-#   change expe_logsfr_ratios.
+# unit tests for sfh_bins.py (both envs).
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n p-dev-bw python -m pytest tests/test_sfh_bins.py
@@ -92,7 +81,7 @@ def test_prior_third_edge_is_100myr_at_low_z():
 def test_sfr_avg_constant_sfh(z, t):
     ab = sfh_bins.zred_to_agebins(z)
     dt = 10**ab[:, 1] - 10**ab[:, 0]
-    # first bin starts at 1 yr (log edge 0), so the window [0, t] contains no star formation in [0, 1 yr]
+    # first bin starts at 1 yr, so [0, 1 yr] has no star formation
     assert sfh_bins.sfr_avg(3.0 * dt, ab, t) == pytest.approx(3.0 * (t - 1.0) / t, rel=1e-12)
 
 
@@ -100,7 +89,6 @@ def test_sfr_avg_constant_sfh(z, t):
                                      params_prosp_fsps.params_fsps_phisfh])
 def test_param_builders_install_prior_bins(builder, monkeypatch):
     import prospect.models.priors_beta as PZ
-    # restore the upstream function after the test
     monkeypatch.setattr(PZ, "z_to_agebins_rescale", PZ.z_to_agebins_rescale)
     kw = dict(this_z=2.4, this_m=10.0, logsfr_ratio_mini=-5, logsfr_ratio_maxi=5)
     unpatched = PZ.expe_logsfr_ratios(**kw)

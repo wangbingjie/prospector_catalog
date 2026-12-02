@@ -4,23 +4,6 @@
 # (phisfh) prior, redshift free within the msa z_spec interval (port of
 # uncover_gen1_parrot_phisfhzspec_params.py).
 #
-# - EMULATOR_FILE: parrot emulator weights, v1 location.
-# - parse_args(argv): v1 cli; argv=None reads sys.argv.
-# - output_name(objid): returns "id_<id_msa>_mcmc_phisfhzspec.h5" (v1 name).
-# - zspec_clip(zspec, zspec_16, zspec_84): returns the prior range
-#   (min(zspec_16, zspec - 0.05), max(zspec_84, zspec + 0.05)) as in v1.
-# - zspec_params(zspec, zspec_16_clip, zspec_84_clip): returns
-#   (model_params, fit_order), params_parrot_phisfh with the v1 nzsfh PhiSFH
-#   over the range; zred init = zspec (v1 had 0.5, outside the prior).
-# - build_model(filternames, emulator_data, zspec, zspec_16_clip,
-#   zspec_84_clip): returns an emulator_beta_t with the zspec_params model.
-# - main(argv): fits rows idx0..idx1-1 of the z_spec catalog, matched to the
-#   photometry by id_msa; skips rows whose z_spec, z_spec16 or z_spec84 is
-#   masked or non-finite; each fit multiplies the model by the lens
-#   magnification (1 outside the fov).
-#
-# note: importing mu_from_maps loads the cluster-only lens maps.
-#
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python uncover_gen1_parrot_phisfhzspec_params_v2.py \
 #       --catalog UNCOVER_v5.2.0_LW_SUPER_CATALOG.fits \
@@ -35,6 +18,7 @@ from astropy.table import Table
 import prospect
 from prospect.models import priors_beta as PZ
 
+# loads the cluster-only lens maps
 import mu_from_maps as lens_mu
 import params_prosp_parrot as pfile
 import utils as ut
@@ -73,6 +57,7 @@ def zspec_clip(zspec, zspec_16, zspec_84):
 
 def zspec_params(zspec, zspec_16_clip, zspec_84_clip):
     model_params, fit_order = pfile.params_parrot_phisfh()
+    # zred init = zspec; v1 used 0.5, outside the prior
     model_params['nzsfh'] = {'N': 9, 'isfree': True, 'init': np.array([zspec, 8, 0.0, 0, 0, 0, 0, 0, 0]),
                              'prior': PZ.PhiSFH(zred_mini=zspec_16_clip, zred_maxi=zspec_84_clip,
                                                 mass_mini=6.0, mass_maxi=12.5,

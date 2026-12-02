@@ -1,24 +1,6 @@
 # =============================================================================
 # test_v2_emulator.py
-# v2-only tests (skipped via requires_v2) for the numpy parrot emulator in v2_emulator.py.
-#
-# - fake_emulator: synthetic one-net, two-filter, linear emulator dict.
-# - params_1d / params_fixz / params_derivedz: tiny model configs with zred
-#   free, fixed, and derived from nzsfh[0].
-# - test_predict_phot_matches_hand_forward_pass: maggies = 10**(-0.4 * (W x + b)).
-# - test_predict_follows_obs_filter_order: output follows `filternames` order.
-# - test_transition_coefs_sum_to_one_in_overlap: sub-net weights sum to 1.
-# - test_transition_coef_outside_and_inside: 0 outside a sub-net, 1 inside.
-# - test_predict_v2_signature: one entry per observation, None for spectra.
-# - test_input_free_zred_matches_v1_modify_theta: free zred follows v1 insert.
-# - test_input_derived_zred_matches_v1_modify_theta: derived zred (nzsfh[0]).
-# - test_input_fixed_zred_inserts_zspec: fixed zred is inserted from params.
-# - test_input_v2_fixzred_builder: v2 fixzred builder input carries zspec.
-# - test_predict_phot_fixed_zred: forward pass with inserted zspec.
-# - test_activation_by_name / test_unknown_activation_raises.
-# - test_zred_not_theta0_raises: derived zred from nzsfh[1] is rejected.
-# - test_predict_filter_mismatch_raises: obs filters must match filternames.
-# - test_load_emulator_roundtrip: saved dict loads back as a dict (numpy 2).
+# v2-only tests for the numpy parrot emulator in v2_emulator.py.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n pv2-main python -m pytest tests/test_v2_emulator.py -v
@@ -144,8 +126,7 @@ def test_input_fixed_zred_inserts_zspec(fake_emulator):
 
 def test_input_v2_fixzred_builder(fake_emulator, monkeypatch):
     import params_prosp_parrot_v2
-    # the builder swaps PZ.z_to_agebins_rescale (sfh_bins.use_matched_prior_bins);
-    # record the original before it runs so teardown restores it
+    # the builder swaps PZ.z_to_agebins_rescale; record it so teardown restores it
     monkeypatch.setattr(PZ, "z_to_agebins_rescale", PZ.z_to_agebins_rescale)
     params, order = params_prosp_parrot_v2.params_parrot_phisfhfixzred(obs={"zspec": 2.4})
     model = emulator_beta_t(params, fake_emulator, FILTERS, param_order=order)

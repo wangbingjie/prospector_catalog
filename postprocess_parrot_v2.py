@@ -1,43 +1,7 @@
 # =============================================================================
 # postprocess_parrot_v2.py
-# prospector v2 post-processing: h5 chain -> catalog percentiles, sub-sampled
-# chains and model spectra (port of postprocess_parrot.run_all).
-#
-# - read_v2(fname, rstate): reads the h5; returns (chain, res, obs_list),
-#   chain = equal-weight resample of res["unstructured_chain"] with the
-#   max-lnlike sample appended as the last row (v2 column layout).
-# - theta_index_from_dtype(dtype): returns {name: slice} of the unstructured
-#   chain from the structured res["chain"] dtype (= model.theta_index).
-# - column_names(name, width): v1 column names of one free parameter; nzsfh
-#   N=9 -> zred, total_mass, logzsol, logsfr_ratios_1..6; N=8 drops zred;
-#   logmass -> total_mass (p-alpha); other vectors -> name_1..name_N; scalars
-#   keep their name. raises ValueError for another nzsfh length.
-# - named_columns(chain, theta_index): returns {v1 name: column}.
-# - to_v1_layout(chain, theta_index, run_params, fit): returns the chain in the
-#   v1 column order of postprocess_parrot.theta_dict_from_run(fit); a chain
-#   without zred gets a constant run_params["zspec"] column. raises KeyError
-#   for a v1 column the chain lacks.
-# - model_theta(named_row, model): returns the theta vector of `model` from
-#   one v1-layout row given as {v1 name: value}; an nzsfh N=9 model gets zred
-#   (= zspec for fixed-z chains), N=8 does not; chain parameters outside the
-#   v1 layout are dropped. raises KeyError for a model parameter not in it,
-#   ValueError when an N=8 model gets a row whose zred differs from its fixed
-#   zred (e.g. a free-z chain).
-# - mu_fn(run_params, scale_mu): returns mu(zred) via postprocess_parrot.mu_at
-#   at the run_params lens coordinates; 1 outside the lens fov or without
-#   coordinates (such fits ran unlensed).
-# - phot_filternames(obs_list): returns the filter names of the Photometry.
-# - predict_one(model, theta, sps, filternames): returns (spectrum, photometry,
-#   mfrac); spectrum on sps.wavelengths * (1 + zred), maggies.
-# - rest_photometry(wave, modspec, zred, filter_sets): returns rest-frame ab
-#   mags per filter set (v1 unit conversion and de-redshifting).
-# - rest_colors(uvj, gz, nuv): returns (U-V, V-J, g-i, u-g), g-z, (NUV-r, r-J).
-# - run_all_v2(h5_fname, fit, mod_fsps, sps, input_folder, output_folder,
-#   scale_mu): writes *_perc_*.npz, *_unw_*.npz, *_spec_*.npz as v1 run_all.
-#   stellar mass = log10(10**total_mass * mfrac); model photometry and spectra
-#   in *_spec_* are magnified by mu(zred); stellar mass and sfr are not.
-#
-# note: importing postprocess_parrot imports mu_from_maps (cluster lens maps).
+# prospector v2 post-processing: h5 chain to catalog percentiles, sub-sampled
+# chains, and model spectra (port of postprocess_parrot.run_all).
 #
 # usage:
 #   import mu_from_maps as lens_mu
@@ -53,6 +17,7 @@ from prospect.io.read_results import results_from
 from prospect.observation import Photometry, Spectrum
 from sedpy import observate
 
+# imports mu_from_maps, which loads the cluster lens maps
 import postprocess_parrot as pp1
 import utils_unit as ut_u
 
@@ -105,6 +70,7 @@ def named_columns(chain, theta_index):
 
 def to_v1_layout(chain, theta_index, run_params, fit):
     columns = named_columns(chain, theta_index)
+    # fixed-z chains get a constant zspec column
     if 'zred' not in columns:
         columns['zred'] = np.full(chain.shape[0], float(run_params['zspec']))
     v1_index = pp1.theta_dict_from_run(fit)
@@ -124,6 +90,7 @@ def model_theta(named_row, model):
 def mu_fn(run_params, scale_mu):
     if 'x_lensmap' not in run_params or 'y_lensmap' not in run_params:
         print('lens coordinates missing in run_params: magnification falls back to 1')
+    # mu = 1 outside the lens fov or without coordinates (fit unlensed)
     px, py = run_params.get('x_lensmap', -1), run_params.get('y_lensmap', -1)
     return lambda zred: pp1.mu_at(zred, px, py, scale_mu)
 
@@ -198,6 +165,7 @@ def run_all_v2(h5_fname, fit, mod_fsps, sps, input_folder, output_folder, scale_
         modmags_all.append(modmags * mu_all[-1])
         modspecs_all.append(modspec * mu_all[-1])
 
+        # stellar mass and sfr are intrinsic; not magnified
         stellarmass.append(np.log10(10**total_mass * mfrac))
         ssfr.append(chains['sfr'][ii] / (10**total_mass * mfrac))
 

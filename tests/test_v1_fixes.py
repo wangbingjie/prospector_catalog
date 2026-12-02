@@ -1,21 +1,6 @@
 # =============================================================================
 # test_v1_fixes.py
-# regression tests for the in-place v1 fixes in postprocess_parrot.py and
-# pv1_prism_fsps_gal_params.py.
-# stepInterp/getSFH tests run in both p-dev-bw (v1) and pv2-main (v2); pv1
-# tests skip when the v1-only prospector api is missing.
-#
-# - constant_sfh_chain(zred, logmass): one 'fid' chain row with all
-#   logsfr_ratios = 0 (constant sfr); returns (chain, theta_index).
-# - test_step_interp_includes_oldest_edge: last bin covers its upper edge.
-# - test_getsfh_sfr_constant_sfh: sfr10/30/100 equal c*(t-1)/t exactly.
-# - test_pv1_output_name_includes_pmodel: output file name carries pmodel.
-# - test_pv1_rejects_unknown_pmodel: --pmodel outside choices exits.
-# - test_pv1_accepts_known_pmodel: palpha and pbeta parse.
-# - test_pv1_build_obs_real_files (slow): build_obs on the local catalog and
-#   spectrum, no module globals; f480m kept; 1d3mm dropped with a notice when sedpy lacks it.
-# - test_pv1_build_obs_missing_filter_raises (slow): a missing non-alma sedpy
-#   filter still raises.
+# regression tests for v1 fixes in postprocess_parrot.py and pv1_prism.
 #
 # usage:
 #   PYTHONNOUSERSITE=1 conda run -n p-dev-bw python -m pytest tests/test_v1_fixes.py
